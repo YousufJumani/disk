@@ -109,6 +109,7 @@ flowchart TD
 | `-r` | `string` | `""` | Scan root directory path (required when `-m=scan`) |
 | `-o` | `string` | `scan.txt` | Scan result output/input file path (if a directory is passed in `scan` mode, `scan.txt` is used inside it) |
 | `-t` | `int64` | `1073741824` | File/folder size threshold in bytes (default: 1 GB) |
+| `-u` | `string` | `logical` | Size accounting in scan mode: `logical` (file length) or `physical` (disk usage reported by the filesystem) |
 | `-j` | `int` | `1` | Maximum number of parallel scan workers; `1` keeps the original scanner |
 | `-l` | `string` | `en` | Output language environment (`en` or `zh`) |
 | `-a` | `string` | `""` | AI advice JSON file path (in `advisor` mode, defaults to `advice.json` if omitted; in `clean` mode, optionally loads advice from this file to display hints before each prompt) |
@@ -228,6 +229,24 @@ The tool removes any existing output file at `-o` before scanning, then writes m
 [File]:/path/to/ROOT/root_2.txt,11B
 [Folder]:/path/to/ROOT,51B
 ```
+
+To scan by physical disk usage instead of logical file length, use:
+
+```bash
+disk -m=scan -r=/path/to/ROOT -t=5 -u=physical -o=scan-physical.txt
+```
+
+The threshold (`-t`) is applied to the selected size measurement, and directory
+totals sum the measured file sizes. A small file may occupy an entire disk block,
+while a sparse file may occupy much less space than its logical length.
+
+On Linux/macOS the physical-size provider uses the allocated block count
+(`st_blocks × 512` bytes); if the expected file metadata is unavailable it falls
+back to logical size. On Windows it calls `GetCompressedFileSizeW`, which reports
+the size for compressed or sparse files according to the filesystem. If a
+physical-size lookup fails, the scanner reports an error for that file; totals
+may be incomplete. Physical usage depends on the filesystem and is not a
+guarantee of space that would be freed by deleting a file.
 
 ### Step 2: Generate AI Cleanup Suggestions (Optional)
 

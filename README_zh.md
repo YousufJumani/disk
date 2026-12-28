@@ -109,6 +109,7 @@ flowchart TD
 | `-r` | `string` | `""` | 扫描根路径（`-m=scan` 时必填） |
 | `-o` | `string` | `scan.txt` | 扫描结果输出/读取文件路径（扫描模式下若传入目录，则默认使用其下的 `scan.txt`） |
 | `-t` | `int64` | `1073741824` | 文件/文件夹大小阈值，单位为字节（默认 1 GB） |
+| `-u` | `string` | `logical` | 扫描模式的大小统计方式：`logical`（文件逻辑长度）或 `physical`（文件系统报告的磁盘占用） |
 | `-j` | `int` | `1` | 并行扫描的最大 worker 数；`1` 时使用原有扫描器 |
 | `-l` | `string` | `en` | 输出语言环境（`en` 或 `zh`） |
 | `-a` | `string` | `""` | AI 建议 JSON 文件路径（`advisor` 模式下留空时默认写入 `advice.json`；`clean` 模式下指定该参数会在每次确认前展示对应 AI 建议） |
@@ -227,6 +228,16 @@ disk -r=/path/to/ROOT -t=5 -o=scan.txt -l=zh
 [File]:/path/to/ROOT/root_2.txt,11B
 [Folder]:/path/to/ROOT,51B
 ```
+
+如需按物理磁盘占用而非文件逻辑长度扫描，可执行：
+
+```bash
+disk -m=scan -r=/path/to/ROOT -t=5 -u=physical -o=scan-physical.txt -l=zh
+```
+
+阈值（`-t`）按所选统计方式计算，目录大小为其中各文件统计值之和。小文件可能占用整个磁盘块，而稀疏文件的实际占用可能远小于逻辑长度。
+
+Linux/macOS 的物理占用统计使用已分配块数（`st_blocks × 512` 字节）；无法取得预期的文件元数据时回退到逻辑大小。Windows 调用 `GetCompressedFileSizeW`，由文件系统报告压缩文件或稀疏文件的大小。如果物理占用查询失败，扫描器会报告该文件的错误，汇总结果可能不完整。物理占用取决于文件系统，并不保证删除文件后能释放相同大小的空间。
 
 ### 步骤 2：生成 AI 清理建议（可选）
 
